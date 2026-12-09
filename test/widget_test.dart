@@ -24,10 +24,16 @@ void main() {
     await tester.pumpWidget(const GravityApp());
     await tester.pump();
 
-    expect(find.text('Gravity Ball · Flutter'), findsOneWidget);
-    expect(find.text('Gravity Ball'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('Gravity Ball'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Gravity Ball'), findsNWidgets(2));
     expect(find.text('Jugar / continuar'), findsOneWidget);
-    expect(find.text('Nivel: 1'), findsOneWidget);
+    expect(find.text('Nivel '), findsOneWidget);
     expect(find.text('Progreso del nivel'), findsOneWidget);
     expect(find.text('Récord: 60'), findsOneWidget);
     expect(find.textContaining('Z: 0.0 m/s²'), findsOneWidget);
@@ -45,13 +51,29 @@ void main() {
     await tester.pump();
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Jugar / continuar'), findsNothing);
     expect(find.text('Partida pausada'), findsOneWidget);
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Jugar / continuar'), findsNothing);
     expect(find.text('Partida pausada'), findsNothing);
+  });
+
+  testWidgets('fits sensor diagnostics on a narrow phone screen',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const GravityApp());
+    await tester.tap(find.text('Diagnóstico del sensor'));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(Slider), findsOneWidget);
   });
 }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,12 +24,13 @@ class GamePage extends StatefulWidget {
 }
 
 class _GamePageState extends State<GamePage>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   final GravityGame game = GravityGame();
   final HighScoreStore _highScoreStore = HighScoreStore();
   final ValueNotifier<TiltReading> _sensorReading =
       ValueNotifier(const TiltReading(tilt: Offset.zero, z: 0));
   late final Ticker _ticker;
+  late final AnimationController _feedbackController;
   late final TiltSensorController _sensor;
   Offset _tilt = Offset.zero;
   double _tiltZ = 0;
@@ -41,12 +43,18 @@ class _GamePageState extends State<GamePage>
   bool _pausedByLifecycle = false;
   int _bestScore = 0;
   String? _recordError;
+  Color _feedbackColor = Colors.transparent;
+  bool _shakeBoard = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _ticker = createTicker(_tick)..start();
+    _feedbackController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 420),
+    );
     unawaited(_loadBestScore());
     _sensor = TiltSensorController(
       onReading: _onSensorReading,
@@ -117,10 +125,36 @@ class _GamePageState extends State<GamePage>
       _bestScore = game.score;
       unawaited(_saveBestScore(_bestScore));
     }
-    if (event == 1 || event == 2) HapticFeedback.selectionClick();
-    if (event == -1) HapticFeedback.heavyImpact();
-    if (event == -2) HapticFeedback.mediumImpact();
+    if (event != 0) _playFeedback(event);
     if (mounted) setState(() {});
+  }
+
+  void _playFeedback(int event) {
+    _feedbackColor = switch (event) {
+      1 => Colors.greenAccent,
+      2 || -2 => Colors.deepPurpleAccent,
+      -1 => Colors.redAccent,
+      _ => Colors.transparent,
+    };
+    _shakeBoard = event == -1 || event == -2;
+    _feedbackController.forward(from: 0);
+
+    switch (event) {
+      case 1:
+        HapticFeedback.selectionClick();
+        break;
+      case 2:
+        HapticFeedback.mediumImpact();
+        break;
+      case -1:
+        HapticFeedback.heavyImpact();
+        break;
+      case -2:
+        HapticFeedback.lightImpact();
+        break;
+      default:
+        break;
+    }
   }
 
   @override
@@ -149,6 +183,7 @@ class _GamePageState extends State<GamePage>
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_sensor.dispose());
     _sensorReading.dispose();
+    _feedbackController.dispose();
     _ticker.dispose();
     super.dispose();
   }
@@ -229,10 +264,28 @@ class _GamePageState extends State<GamePage>
     );
   }
 
+  Widget _animatedPhaseOverlay() => IgnorePointer(
+        ignoring: game.phase == GamePhase.playing,
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 260),
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.96, end: 1).animate(animation),
+              child: child,
+            ),
+          ),
+          child: KeyedSubtree(
+            key: ValueKey<GamePhase>(game.phase),
+            child: _phaseOverlay(),
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text('Gravity Ball · Flutter'),
+          title: const Text('Gravity Ball'),
           actions: [
             if (game.phase == GamePhase.playing ||
                 game.phase == GamePhase.paused)
@@ -260,7 +313,15 @@ class _GamePageState extends State<GamePage>
         body: SafeArea(
           child: Column(
             children: [
-              GameHud(game: game, bestScore: _bestScore),
+              GameHud(
+                game: game,
+                bestScore: _bestScore,
+                sensorStatus: _sensorError
+                    ? 'Sin sensor'
+                    : _manual
+                        ? 'Control manual'
+                        : 'Acelerómetro',
+              ),
               if (_recordError != null)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -273,6 +334,9 @@ class _GamePageState extends State<GamePage>
                   ),
                 ),
               SwitchListTile(
+                dense: true,
+                visualDensity: const VisualDensity(vertical: -3),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 title: Text(_sensorError
                     ? 'Sensor no disponible · control manual'
                     : 'Control manual (emulador)'),
@@ -284,6 +348,9 @@ class _GamePageState extends State<GamePage>
                 }),
               ),
               SwitchListTile(
+                dense: true,
+                visualDensity: const VisualDensity(vertical: -3),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
                 title: const Text('Diagnóstico del sensor'),
                 value: _showSensorDebug,
                 onChanged: (value) => setState(() => _showSensorDebug = value),
@@ -306,15 +373,42 @@ class _GamePageState extends State<GamePage>
                       final boardSize =
                           Size(constraints.maxWidth, constraints.maxHeight);
                       if (boardSize != game.size) game.resize(boardSize);
-                      return ClipRRect(
-                        borderRadius: BorderRadius.circular(18),
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            GameBoard(game: game),
-                            _phaseOverlay(),
-                          ],
+                      return AnimatedBuilder(
+                        animation: _feedbackController,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(18),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              GameBoard(game: game),
+                              _animatedPhaseOverlay(),
+                              Positioned.fill(
+                                child: IgnorePointer(
+                                  child: ColoredBox(
+                                    color: _feedbackColor.withValues(
+                                      alpha: 0.24 *
+                                          math.sin(
+                                            _feedbackController.value * math.pi,
+                                          ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
+                        builder: (context, child) {
+                          final progress = _feedbackController.value;
+                          final shake = _shakeBoard
+                              ? math.sin(progress * math.pi * 10) *
+                                  (1 - progress) *
+                                  7
+                              : 0.0;
+                          return Transform.translate(
+                            offset: Offset(shake, 0),
+                            child: child,
+                          );
+                        },
                       );
                     },
                   ),

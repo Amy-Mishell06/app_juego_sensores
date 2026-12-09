@@ -32,6 +32,7 @@ para mover una bola, recolectar objetivos verdes y evitar obstaculos rojos.
 - Sistema de vidas, puntuacion y niveles progresivos.
 - Récord persistente y power-up de escudo que absorbe una colision.
 - Victoria al alcanzar 150 puntos; derrota al perder las tres vidas sin escudo.
+- HUD adaptable con estado del sensor, transiciones de menu y feedback háptico/visual.
 - Mayor aceleracion y menor amortiguacion al subir de nivel.
 - Pausa al pasar la aplicacion a segundo plano.
 - Cancelacion de suscripciones y del ticker al destruir la interfaz.
