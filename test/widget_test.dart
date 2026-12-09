@@ -32,9 +32,11 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     await tester.pump();
     expect(find.text('Jugar / continuar'), findsNothing);
+    expect(find.text('Partida pausada'), findsOneWidget);
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();
     expect(find.text('Jugar / continuar'), findsNothing);
+    expect(find.text('Partida pausada'), findsNothing);
   });
 }

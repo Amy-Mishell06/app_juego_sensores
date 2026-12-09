@@ -1,0 +1,255 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
+
+import '../game/gravity_game.dart';
+import '../models/game_phase.dart';
+import '../sensors/tilt_reading.dart';
+import '../sensors/tilt_sensor_controller.dart';
+import '../widgets/directional_controls.dart';
+import '../widgets/game_board.dart';
+import '../widgets/game_hud.dart';
+
+class GamePage extends StatefulWidget {
+  const GamePage({super.key});
+
+  @override
+  State<GamePage> createState() => _GamePageState();
+}
+
+class _GamePageState extends State<GamePage>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  final GravityGame game = GravityGame();
+  late final Ticker _ticker;
+  late final TiltSensorController _sensor;
+  Offset _tilt = Offset.zero;
+  double _tiltZ = 0;
+  Duration? _lastFrame;
+  bool _manual = false;
+  bool _sensorError = false;
+  bool _foreground = true;
+  bool _pausedByLifecycle = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _ticker = createTicker(_tick)..start();
+    _sensor = TiltSensorController(
+      onReading: _onSensorReading,
+      onError: _onSensorError,
+    )..start();
+  }
+
+  void _onSensorReading(TiltReading reading) {
+    if (_manual) return;
+    _tilt = reading.tilt;
+    _tiltZ = reading.z;
+  }
+
+  void _onSensorError(Object error) {
+    if (!mounted) return;
+    setState(() {
+      _sensorError = true;
+      _manual = true;
+      _tilt = Offset.zero;
+      _tiltZ = 0;
+    });
+  }
+
+  void _tick(Duration now) {
+    final dt = _lastFrame == null
+        ? 0.0
+        : ((now - _lastFrame!).inMicroseconds / 1000000)
+            .clamp(0.0, .035)
+            .toDouble();
+    _lastFrame = now;
+    if (!_foreground || game.phase != GamePhase.playing) return;
+    final event = game.step(_tilt, dt);
+    if (event == 1) HapticFeedback.selectionClick();
+    if (event == -1) HapticFeedback.heavyImpact();
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (kIsWeb && state == AppLifecycleState.inactive) return;
+
+    _foreground = state == AppLifecycleState.resumed;
+    if (!_foreground) {
+      _pausedByLifecycle = game.phase == GamePhase.playing;
+      if (_pausedByLifecycle) game.pause();
+      _sensor.pause();
+      _tilt = Offset.zero;
+      _tiltZ = 0;
+    } else {
+      _sensor.resume();
+      _lastFrame = null;
+      if (_pausedByLifecycle) game.resume();
+      _pausedByLifecycle = false;
+    }
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(_sensor.dispose());
+    _ticker.dispose();
+    super.dispose();
+  }
+
+  void _activateGame() {
+    setState(() {
+      switch (game.phase) {
+        case GamePhase.menu:
+          game.start();
+          break;
+        case GamePhase.paused:
+          game.resume();
+          break;
+        case GamePhase.gameOver:
+        case GamePhase.victory:
+          game.reset(game.size);
+          game.start();
+          break;
+        case GamePhase.playing:
+          break;
+      }
+    });
+  }
+
+  void _togglePause() {
+    setState(() {
+      if (game.phase == GamePhase.playing) {
+        game.pause();
+      } else if (game.phase == GamePhase.paused) {
+        game.resume();
+      }
+    });
+  }
+
+  Widget _phaseOverlay() {
+    final (title, message, action) = switch (game.phase) {
+      GamePhase.menu => (
+          'Gravity Ball',
+          'Inclina el celular. Recoge los objetivos verdes y evita los obstáculos rojos.',
+          'Jugar / continuar',
+        ),
+      GamePhase.paused => (
+          'Partida pausada',
+          'Tu progreso se conserva.',
+          'Continuar',
+        ),
+      GamePhase.gameOver => (
+          'Juego terminado',
+          'Puntaje final: ${game.score}',
+          'Jugar de nuevo',
+        ),
+      GamePhase.victory => (
+          '¡Victoria!',
+          'Completaste el nivel ${game.settings.victoryLevel}. Puntaje: ${game.score}',
+          'Jugar de nuevo',
+        ),
+      GamePhase.playing => ('', '', ''),
+    };
+    if (game.phase == GamePhase.playing) return const SizedBox.shrink();
+    return Center(
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(title, style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 12),
+              Text(message, textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              FilledButton(onPressed: _activateGame, child: Text(action)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(
+          title: const Text('Gravity Ball · Flutter'),
+          actions: [
+            if (game.phase == GamePhase.playing ||
+                game.phase == GamePhase.paused)
+              IconButton(
+                tooltip:
+                    game.phase == GamePhase.playing ? 'Pausar' : 'Reanudar',
+                onPressed: _togglePause,
+                icon: Icon(game.phase == GamePhase.playing
+                    ? Icons.pause
+                    : Icons.play_arrow),
+              ),
+            if (!_manual && !_sensorError)
+              IconButton(
+                tooltip: 'Calibrar sensor',
+                onPressed: _sensor.calibrate,
+                icon: const Icon(Icons.center_focus_strong),
+              ),
+            IconButton(
+              tooltip: 'Reiniciar',
+              onPressed: () => setState(() => game.reset(game.size)),
+              icon: const Icon(Icons.refresh),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          child: Column(
+            children: [
+              GameHud(game: game),
+              SwitchListTile(
+                title: Text(_sensorError
+                    ? 'Sensor no disponible · control manual'
+                    : 'Control manual (emulador)'),
+                value: _manual,
+                onChanged: (value) => setState(() {
+                  _manual = value;
+                  _tilt = Offset.zero;
+                  _tiltZ = 0;
+                }),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final boardSize =
+                          Size(constraints.maxWidth, constraints.maxHeight);
+                      if (boardSize != game.size) game.reset(boardSize);
+                      return ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            GameBoard(game: game),
+                            _phaseOverlay(),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+              if (_manual)
+                DirectionalControls(onTilt: (value) => _tilt = value),
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: Text(
+                    'X: ${_tilt.dx.toStringAsFixed(1)}   Y: ${_tilt.dy.toStringAsFixed(1)}   Z: ${_tiltZ.toStringAsFixed(1)} m/s²'),
+              ),
+            ],
+          ),
+        ),
+      );
+}

@@ -2,9 +2,10 @@
 
 ## Diagnostico inicial del proyecto
 
-- **Base conservada:** proyecto Flutter/Dart con motor independiente
+- **Base original:** proyecto Flutter/Dart con motor independiente en
   `lib/game.dart`, interfaz en `lib/main.dart`, pruebas unitarias y widget,
-  soporte Android e iOS y control de orientacion vertical en la entrada.
+  soporte Android e iOS y control de orientacion vertical en la entrada. El
+  motor, sensores y widgets ya estan organizados en capas en la version actual.
 - **Dependencias:** Flutter SDK con Dart 3.14, `sensors_plus` para acelerometro
   y persistencia local con `shared_preferences`; `material_ui` esta disponible
   para la interfaz y no existen assets locales.
@@ -13,12 +14,11 @@
   arquitectura Flutter moderna.
 - **Ya disponible:** movimiento por inclinacion, fallback manual, vidas,
   puntuacion, objetivos, obstaculos, ciclo de vida y estructura de pruebas.
-- **Pendiente de profundidad:** separar mejor el ciclo de renderizado y controles,
-  ampliar pruebas de niveles y colisiones, pulir experiencia visual y documentar
-  la instalacion y ejecucion en dispositivos fisicos.
-- **Estrategia:** conservar el motor de juego y los patrones existentes;
-  refactorizar solo interfaces o responsabilidades acopladas que requieran una
-  funcionalidad verificable nueva.
+- **Pendiente en la inspeccion inicial:** ampliar pruebas de niveles y colisiones,
+  pulir experiencia visual y documentar instalacion y ejecucion en dispositivos.
+- **Estrategia aplicada:** conservar las mecanicas existentes y extraer capas con
+  responsabilidades claras; los estados de partida ahora incluyen menu, juego,
+  pausa, derrota y victoria.
 
 Juego movil desarrollado con Flutter y Dart. El jugador inclina el dispositivo
 para mover una bola, recolectar objetivos verdes y evitar obstaculos rojos.
@@ -31,6 +31,14 @@ para mover una bola, recolectar objetivos verdes y evitar obstaculos rojos.
 - Mayor aceleracion y menor amortiguacion al subir de nivel.
 - Pausa al pasar la aplicacion a segundo plano.
 - Cancelacion de suscripciones y del ticker al destruir la interfaz.
+
+## Arquitectura
+
+- `lib/models/`: estados, configuracion, niveles y obstaculos.
+- `lib/sensors/`: lectura del acelerometro, filtro, zona muerta y calibracion.
+- `lib/game/`: movimiento, colisiones y reglas de progresion y victoria.
+- `lib/screens/`: pantalla de juego y transiciones del ciclo de vida.
+- `lib/widgets/`: tablero, HUD y controles direccionales.
 
 ## Ejecutar
 

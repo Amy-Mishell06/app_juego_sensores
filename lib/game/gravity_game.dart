@@ -1,0 +1,127 @@
+import 'dart:math';
+
+import 'package:flutter/widgets.dart';
+
+import '../models/game_level.dart';
+import '../models/game_obstacle.dart';
+import '../models/game_phase.dart';
+import '../models/game_settings.dart';
+
+class GravityGame {
+  GravityGame({Random? random, this.settings = const GameSettings()})
+      : random = random ?? Random();
+
+  final Random random;
+  final GameSettings settings;
+
+  Size size = Size.zero;
+  Offset ball = Offset.zero;
+  Offset velocity = Offset.zero;
+  Offset target = Offset.zero;
+  List<GameObstacle> obstacles = [];
+  int score = 0;
+  int lives = 3;
+  GamePhase phase = GamePhase.menu;
+
+  double get radius => 14;
+  double get targetRadius => 12;
+  GameLevel get level => GameLevel.forScore(score, settings);
+  int get targetsUntilNextLevel => level.targetsUntilNext(score, settings);
+
+  void reset(Size nextSize) {
+    size = nextSize;
+    score = 0;
+    lives = settings.startingLives;
+    phase = GamePhase.menu;
+    ball = Offset(nextSize.width / 2, nextSize.height / 2);
+    velocity = Offset.zero;
+    obstacles = [
+      GameObstacle(Rect.fromLTRB(nextSize.width * .12, nextSize.height * .30,
+          nextSize.width * .45, nextSize.height * .35)),
+      GameObstacle(Rect.fromLTRB(nextSize.width * .55, nextSize.height * .60,
+          nextSize.width * .88, nextSize.height * .65)),
+      GameObstacle(Rect.fromLTRB(nextSize.width * .20, nextSize.height * .78,
+          nextSize.width * .60, nextSize.height * .83)),
+    ];
+    relocate();
+  }
+
+  void start() {
+    if (phase == GamePhase.menu) phase = GamePhase.playing;
+  }
+
+  void pause() {
+    if (phase == GamePhase.playing) phase = GamePhase.paused;
+  }
+
+  void resume() {
+    if (phase == GamePhase.paused) phase = GamePhase.playing;
+  }
+
+  bool hits(Offset point, double collisionRadius, Rect rect) {
+    final nearest = Offset(
+      point.dx.clamp(rect.left, rect.right).toDouble(),
+      point.dy.clamp(rect.top, rect.bottom).toDouble(),
+    );
+    return (point - nearest).distance <= collisionRadius;
+  }
+
+  void relocate() {
+    for (var i = 0; i < 300; i++) {
+      final point = Offset(
+        20 + random.nextDouble() * max(0, size.width - 40),
+        20 + random.nextDouble() * max(0, size.height - 40),
+      );
+      if ((point - ball).distance > radius + targetRadius + 12 &&
+          !obstacles.any(
+              (obstacle) => hits(point, targetRadius + 4, obstacle.bounds))) {
+        target = point;
+        return;
+      }
+    }
+    target = const Offset(20, 20);
+  }
+
+  /// Returns 1 for a target, -1 for a collision, and 0 otherwise.
+  int step(Offset tilt, double dt) {
+    if (phase != GamePhase.playing || size.width < 40 || size.height < 40) {
+      return 0;
+    }
+
+    final acceleration = settings.baseAcceleration * level.difficultyMultiplier;
+    velocity = (velocity + tilt * (acceleration * dt)) *
+        pow(level.damping, dt * 60).toDouble();
+    if (velocity.distance > settings.maximumSpeed) {
+      velocity = velocity / velocity.distance * settings.maximumSpeed;
+    }
+    final nextPosition = ball + velocity * dt;
+    if (nextPosition.dx < radius || nextPosition.dx > size.width - radius) {
+      velocity = Offset(-velocity.dx * .65, velocity.dy);
+    }
+    if (nextPosition.dy < radius || nextPosition.dy > size.height - radius) {
+      velocity = Offset(velocity.dx, -velocity.dy * .65);
+    }
+    ball = Offset(
+      nextPosition.dx.clamp(radius, size.width - radius).toDouble(),
+      nextPosition.dy.clamp(radius, size.height - radius).toDouble(),
+    );
+
+    if (obstacles.any((obstacle) => hits(ball, radius, obstacle.bounds))) {
+      lives--;
+      ball = Offset(size.width / 2, size.height / 2);
+      velocity = Offset.zero;
+      if (lives <= 0) phase = GamePhase.gameOver;
+      return -1;
+    }
+    if ((ball - target).distance <= radius + targetRadius) {
+      score += settings.pointsPerTarget;
+      if (score >= settings.victoryScore) {
+        phase = GamePhase.victory;
+      } else {
+        relocate();
+      }
+      return 1;
+    }
+    return 0;
+  }
+}
