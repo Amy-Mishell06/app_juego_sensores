@@ -111,4 +111,42 @@ void main() {
     expect(g.score, g.settings.victoryScore);
     expect(g.phase, GamePhase.victory);
   });
+
+  test('el halo de peligro aumenta al acercarse a un obstaculo', () {
+    final g = GravityGame()..reset(const Size(320, 500));
+    final hazard = g.obstacles.first.bounds;
+
+    g.ball = Offset(hazard.left - g.radius - 5, hazard.center.dy);
+    expect(g.dangerDistance, closeTo(5, 0.001));
+    final nearIntensity = g.dangerIntensity;
+
+    g.ball = const Offset(310, 480);
+    expect(g.dangerIntensity, 0);
+    expect(nearIntensity, greaterThan(0.9));
+  });
+
+  test('la estela expira durante el juego y se congela al pausar', () {
+    final g = GravityGame()..reset(const Size(320, 500));
+    g.start();
+    g.target = const Offset(300, 450);
+
+    g.step(const Offset(6, 0), .035);
+    g.step(const Offset(6, 0), .035);
+    expect(g.trailParticles, isNotEmpty);
+    final particle = g.trailParticles.first;
+    final initialAge = particle.age;
+    final initialOpacity = particle.opacity;
+
+    g.pause();
+    g.step(const Offset(6, 0), .1);
+    expect(particle.age, initialAge);
+
+    g.resume();
+    g.step(Offset.zero, .1);
+    expect(particle.age, greaterThan(initialAge));
+    expect(particle.opacity, lessThan(initialOpacity));
+    g.step(Offset.zero, .13);
+    g.step(Offset.zero, .13);
+    expect(g.trailParticles, isNot(contains(particle)));
+  });
 }

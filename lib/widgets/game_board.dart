@@ -62,6 +62,21 @@ class _GamePainter extends CustomPainter {
           ..strokeWidth = 2,
       );
     }
+    final danger = game.dangerIntensity;
+    if (danger > 0) {
+      final alpha = (18 + 76 * danger).round();
+      canvas.drawCircle(
+        game.ball,
+        game.radius + 18 + danger * 8,
+        Paint()..color = Color.fromARGB(alpha, 238, 45, 54),
+      );
+    }
+    final trailPaint = Paint();
+    for (final particle in game.trailParticles) {
+      trailPaint.color =
+          Colors.deepOrangeAccent.withValues(alpha: particle.opacity);
+      canvas.drawCircle(particle.position, particle.radius, trailPaint);
+    }
     canvas.drawCircle(
         game.ball, game.radius, Paint()..color = Colors.deepOrange);
     canvas.drawCircle(

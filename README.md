@@ -19,8 +19,9 @@ récord se guarda localmente y se conserva entre partidas.
 Frente al proyecto base, esta versión añade niveles y dificultad progresiva,
 escudos coleccionables, reglas explícitas de victoria y derrota, récord
 persistente, calibración y sensibilidad ajustable, diagnóstico del sensor,
-controles manuales, animaciones y respuesta háptica. La partida también se pausa
-al enviar la aplicación a segundo plano.
+controles manuales, un halo que alerta de obstáculos cercanos, una estela de
+partículas al moverse, animaciones y respuesta háptica. La partida también se
+pausa al enviar la aplicación a segundo plano.
 
 ## 2. Sensor y control
 

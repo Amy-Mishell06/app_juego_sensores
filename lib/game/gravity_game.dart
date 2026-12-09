@@ -6,6 +6,7 @@ import '../models/game_level.dart';
 import '../models/game_obstacle.dart';
 import '../models/game_phase.dart';
 import '../models/game_settings.dart';
+import 'trail_particle.dart';
 
 class GravityGame {
   GravityGame({Random? random, this.settings = const GameSettings()})
@@ -24,11 +25,31 @@ class GravityGame {
   int lives = 3;
   int shieldCharges = 0;
   GamePhase phase = GamePhase.menu;
+  final List<TrailParticle> trailParticles = [];
+  double _trailSpawnElapsed = 0;
 
+  static const double dangerAlertDistance = 72;
+  static const int maximumTrailParticles = 12;
+  static const double _trailSpawnInterval = 0.04;
   double get radius => 14;
   double get targetRadius => 12;
   GameLevel get level => GameLevel.forScore(score, settings);
   int get targetsUntilNextLevel => level.targetsUntilNext(score, settings);
+  double get dangerDistance {
+    if (obstacles.isEmpty) return double.infinity;
+    var closest = double.infinity;
+    for (final obstacle in obstacles) {
+      final nearest = Offset(
+        ball.dx.clamp(obstacle.bounds.left, obstacle.bounds.right).toDouble(),
+        ball.dy.clamp(obstacle.bounds.top, obstacle.bounds.bottom).toDouble(),
+      );
+      closest = min(closest, max(0, (ball - nearest).distance - radius));
+    }
+    return closest;
+  }
+
+  double get dangerIntensity =>
+      (1 - dangerDistance / dangerAlertDistance).clamp(0.0, 1.0).toDouble();
 
   void reset(Size nextSize) {
     score = 0;
@@ -36,6 +57,8 @@ class GravityGame {
     shieldCharges = 0;
     shieldPickup = null;
     phase = GamePhase.menu;
+    trailParticles.clear();
+    _trailSpawnElapsed = 0;
     _configureBoard(nextSize);
     ball = Offset(nextSize.width / 2, nextSize.height / 2);
     velocity = Offset.zero;
@@ -50,6 +73,8 @@ class GravityGame {
     final ballY = hasPreviousSize ? ball.dy / oldSize.height : 0.5;
     final velocityX = hasPreviousSize ? velocity.dx / oldSize.width : 0.0;
     final velocityY = hasPreviousSize ? velocity.dy / oldSize.height : 0.0;
+    trailParticles.clear();
+    _trailSpawnElapsed = 0;
     _configureBoard(nextSize);
     ball = Offset(ballX * nextSize.width, ballY * nextSize.height);
     velocity = Offset(velocityX * nextSize.width, velocityY * nextSize.height);
@@ -139,6 +164,7 @@ class GravityGame {
     if (velocity.distance > settings.maximumSpeed) {
       velocity = velocity / velocity.distance * settings.maximumSpeed;
     }
+    final previousBall = ball;
     final nextPosition = ball + velocity * dt;
     if (nextPosition.dx < radius || nextPosition.dx > size.width - radius) {
       velocity = Offset(-velocity.dx * .65, velocity.dy);
@@ -150,6 +176,7 @@ class GravityGame {
       nextPosition.dx.clamp(radius, size.width - radius).toDouble(),
       nextPosition.dy.clamp(radius, size.height - radius).toDouble(),
     );
+    _updateTrail(previousBall, dt);
 
     if (shieldPickup != null &&
         (ball - shieldPickup!).distance <= radius + 12) {
@@ -179,5 +206,33 @@ class GravityGame {
       return 1;
     }
     return 0;
+  }
+
+  void _updateTrail(Offset previousBall, double dt) {
+    for (final particle in trailParticles) {
+      particle.update(dt);
+    }
+    trailParticles.removeWhere((particle) => particle.remainingLife <= 0);
+
+    final movement = ball - previousBall;
+    final speed = velocity.distance;
+    if (movement.distance <= 0.05 || speed <= 0.75) {
+      _trailSpawnElapsed = 0;
+      return;
+    }
+
+    _trailSpawnElapsed += dt;
+    if (_trailSpawnElapsed < _trailSpawnInterval) return;
+    _trailSpawnElapsed %= _trailSpawnInterval;
+    final direction = velocity / speed;
+    trailParticles.add(
+      TrailParticle(
+        position: previousBall - direction * (radius * 0.35),
+        drift: direction * -20,
+      ),
+    );
+    if (trailParticles.length > maximumTrailParticles) {
+      trailParticles.removeAt(0);
+    }
   }
 }
