@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -32,6 +33,7 @@ class _GamePageState extends State<GamePage>
   late final Ticker ticker;
   StreamSubscription<AccelerometerEvent>? subscription;
   Offset tilt = Offset.zero;
+  double tiltZ = 0;
   Duration? last;
   bool manual = false, sensorError = false, foreground = true;
   @override
@@ -46,13 +48,17 @@ class _GamePageState extends State<GamePage>
     subscription =
         accelerometerEventStream(samplingPeriod: SensorInterval.gameInterval)
             .listen((e) {
-      if (!manual) tilt = Offset(-e.x, e.y);
+      if (!manual) {
+        tilt = Offset(-e.x, e.y);
+        tiltZ = e.z;
+      }
     }, onError: (Object e) {
       if (mounted) {
         setState(() {
           sensorError = true;
           manual = true;
           tilt = Offset.zero;
+          tiltZ = 0;
         });
       }
     });
@@ -72,11 +78,13 @@ class _GamePageState extends State<GamePage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (kIsWeb && state == AppLifecycleState.inactive) return;
+
     foreground = state == AppLifecycleState.resumed;
     if (!foreground) {
       subscription?.pause();
       tilt = Offset.zero;
-      game.running = false;
+      tiltZ = 0;
     } else {
       if (subscription?.isPaused ?? false) subscription?.resume();
       last = null;
@@ -134,6 +142,7 @@ class _GamePageState extends State<GamePage>
             onChanged: (v) => setState(() {
                   manual = v;
                   tilt = Offset.zero;
+                  tiltZ = 0;
                 })),
         Expanded(
             child: Padding(
@@ -185,7 +194,7 @@ class _GamePageState extends State<GamePage>
         Padding(
             padding: const EdgeInsets.all(8),
             child: Text(
-                'X: ${tilt.dx.toStringAsFixed(1)}   Y: ${tilt.dy.toStringAsFixed(1)} m/s²')),
+                'X: ${tilt.dx.toStringAsFixed(1)}   Y: ${tilt.dy.toStringAsFixed(1)}   Z: ${tiltZ.toStringAsFixed(1)} m/s²')),
       ])));
 }
 
