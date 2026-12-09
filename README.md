@@ -6,7 +6,8 @@
   `lib/game.dart`, interfaz en `lib/main.dart`, pruebas unitarias y widget,
   soporte Android e iOS y control de orientacion vertical en la entrada.
 - **Dependencias:** Flutter SDK con Dart 3.14, `sensors_plus` para acelerometro
-  y `material_ui` disponible para la interfaz; no existen assets locales.
+  y persistencia local con `shared_preferences`; `material_ui` esta disponible
+  para la interfaz y no existen assets locales.
 - **Configuracion Android:** aplicacion Android identificada por el paquete
   `ec.edu.taller.flutter_gravity_ball`, orientacion preferida en retrato y
   arquitectura Flutter moderna.
