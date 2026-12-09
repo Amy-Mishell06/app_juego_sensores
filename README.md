@@ -1,71 +1,118 @@
 # Gravity Ball
 
-## Diagnostico inicial del proyecto
+Gravity Ball es un videojuego móvil en Flutter donde se inclina el teléfono
+para guiar una bola por un tablero, recoger objetivos verdes y esquivar
+obstáculos rojos.
 
-- **Base original:** proyecto Flutter/Dart con motor independiente en
-  `lib/game.dart`, interfaz en `lib/main.dart`, pruebas unitarias y widget,
-  soporte Android e iOS y control de orientacion vertical en la entrada. El
-  motor, sensores y widgets ya estan organizados en capas en la version actual.
-- **Dependencias:** Flutter SDK con Dart 3.14, `sensors_plus` para acelerometro
-  y persistencia local con `shared_preferences`; `material_ui` esta disponible
-  para la interfaz y no existen assets locales.
-- **Configuracion Android:** aplicacion Android identificada por el paquete
-  `ec.edu.taller.flutter_gravity_ball`, orientacion preferida en retrato y
-  arquitectura Flutter moderna.
-- **Ya disponible:** movimiento por inclinacion, fallback manual, vidas,
-  puntuacion, objetivos, obstaculos, ciclo de vida y estructura de pruebas.
-- **Pendiente en la inspeccion inicial:** ampliar pruebas de niveles y colisiones,
-  pulir experiencia visual y documentar instalacion y ejecucion en dispositivos.
-- **Estrategia aplicada:** conservar las mecanicas existentes y extraer capas con
-  responsabilidades claras; los estados de partida ahora incluyen menu, juego,
-  pausa, derrota y victoria.
+## 1. Descripción y objetivo
 
-Juego movil desarrollado con Flutter y Dart. El jugador inclina el dispositivo
-para mover una bola, recolectar objetivos verdes y evitar obstaculos rojos.
+El objetivo es recoger objetivos, sumar puntos y sobrevivir hasta completar
+cinco niveles. Cada objetivo verde suma 10 puntos; al alcanzar 150 puntos se
+gana la partida. Se comienza con tres vidas. Cada choque consume una vida, a
+menos que haya un escudo disponible; perder todas las vidas termina la partida.
 
-## Funcionalidades
+Al alcanzar cada nuevo nivel puede aparecer un escudo morado. Recogerlo añade
+una carga (hasta un máximo de dos), y cada carga absorbe una colisión. Los
+niveles aumentan gradualmente la aceleración y reducen la amortiguación. El
+récord se guarda localmente y se conserva entre partidas.
 
-- Control fisico con el acelerometro de `sensors_plus`.
-- Control manual por botones para emulador o dispositivos sin sensor.
-- Filtro low-pass, zona muerta y calibracion neutra automatica/iniciada por el jugador.
-- Vista diagnostica del acelerometro y sensibilidad ajustable.
-- Sistema de vidas, puntuacion y niveles progresivos.
-- Récord persistente y power-up de escudo que absorbe una colision.
-- Victoria al alcanzar 150 puntos; derrota al perder las tres vidas sin escudo.
-- HUD adaptable con estado del sensor, transiciones de menu y feedback háptico/visual.
-- Mayor aceleracion y menor amortiguacion al subir de nivel.
-- Pausa al pasar la aplicacion a segundo plano.
-- Cancelacion de suscripciones y del ticker al destruir la interfaz.
+Frente al proyecto base, esta versión añade niveles y dificultad progresiva,
+escudos coleccionables, reglas explícitas de victoria y derrota, récord
+persistente, calibración y sensibilidad ajustable, diagnóstico del sensor,
+controles manuales, animaciones y respuesta háptica. La partida también se pausa
+al enviar la aplicación a segundo plano.
 
-## Arquitectura
+## 2. Sensor y control
 
-- `lib/models/`: estados, configuracion, niveles y obstaculos.
-- `lib/sensors/`: lectura del acelerometro, filtro, zona muerta y calibracion.
-- `lib/game/`: movimiento, colisiones y reglas de progresion y victoria.
-- `lib/screens/`: pantalla de juego y transiciones del ciclo de vida.
-- `lib/widgets/`: tablero, HUD y controles direccionales.
+El control principal utiliza el acelerómetro mediante
+[`sensors_plus`](https://pub.dev/packages/sensors_plus). No se utiliza
+giroscopio: la lectura Z se muestra únicamente como dato de diagnóstico.
 
-## Ejecutar
+1. `TiltSensorController` escucha `accelerometerEventStream` con el intervalo
+   de juego. Convierte X/Y a inclinación con `Offset(-x, y)` y conserva Z para
+   mostrarlo en pantalla.
+2. La primera lectura establece automáticamente el punto neutro. El botón
+   **Calibrar sensor** o **Calibrar punto neutro** lo vuelve a fijar según la
+   posición actual del teléfono.
+3. La entrada dentro de una zona muerta de `0.15 m/s²` se anula; fuera de ella
+   se resta ese umbral a su magnitud. Después se aplica un filtro low-pass:
+   70 % de la lectura filtrada anterior y 30 % de la nueva.
+4. El control de sensibilidad permite ajustar la señal entre `0.5×` y `2×`.
+   La inclinación filtrada alimenta la aceleración de la bola; el nivel modifica
+   la aceleración base y la amortiguación.
+
+Activa **Diagnóstico del sensor** para ver X/Y/Z, el estado de calibración y el
+ajuste de sensibilidad. Si el sensor no está disponible, la aplicación activa
+el modo manual. También se puede activar **Control manual** y mover la bola con
+los botones direccionales.
+
+## 3. Arquitectura y ciclo de vida
+
+- `lib/main.dart`: inicializa Flutter, fija orientación vertical y crea la app.
+- `lib/models/`: estados de partida, configuración, niveles, sensores y
+  obstáculos.
+- `lib/sensors/`: captura del acelerómetro, filtrado, calibración y
+  `TiltReading`.
+- `lib/game/`: física, colisiones, puntuación, escudos, progresión y reglas de
+  victoria/derrota.
+- `lib/data/high_score_store.dart`: lectura y escritura secuencial del récord
+  con `shared_preferences`.
+- `lib/screens/`: pantalla de juego, HUD, entradas de sensor y transición de
+  estados.
+- `lib/widgets/`: tablero, HUD, controles y panel de diagnóstico.
+
+Los estados de partida son `menu`, `playing`, `paused`, `gameOver` y `victory`.
+La pantalla dirige las transiciones y el motor de juego aplica las reglas. Un
+`Ticker` avanza la física solo mientras se juega. Al pasar a segundo plano se
+pausan la partida y la suscripción al sensor; al volver, se reanudan si la
+partida estaba activa. Al destruir la pantalla se cancelan la suscripción y los
+tickers.
+
+## 4. Instalación, ejecución y pruebas
+
+Requisitos: Flutter instalado y configurado con `flutter doctor`, y un
+dispositivo Android/iOS o emulador. El proyecto se verificó con Flutter 3.50.1
+y Dart 3.14.
+
+Desde la raíz del proyecto:
 
 ```powershell
 flutter pub get
+flutter devices
 flutter run
 ```
 
-En emulador, activa **Control manual** y usa los botones direccionales.
-En un dispositivo fisico, desactiva el control manual e inclina el telefono.
+En un teléfono, inicia una partida e inclina el dispositivo; usa **Calibrar
+sensor** si necesitas restablecer la posición neutra. En un emulador, activa
+**Control manual** y usa las flechas. El juego se configura en orientación
+vertical.
 
-## Verificar
+Para comprobar el proyecto:
 
 ```powershell
 flutter analyze
 flutter test
 ```
 
-## Generar APK
+Para generar un APK:
 
 ```powershell
 flutter build apk --release
 ```
 
-El APK se genera en `build/app/outputs/flutter-apk/app-release.apk`.
+El archivo se genera en
+`build/app/outputs/flutter-apk/app-release.apk`. La variante release del
+proyecto está configurada actualmente con firma de depuración; antes de
+distribuirla, configura una clave de firma de release propia.
+
+## 5. Capturas de pantalla
+
+Añade aquí capturas tomadas en un teléfono o emulador. Guarda las imágenes en
+`screenshots/` y reemplaza los marcadores por las rutas correspondientes.
+
+| Pantalla | Captura |
+| --- | --- |
+| Inicio y controles | Pendiente: `screenshots/inicio.png` |
+| Partida: HUD, nivel y sensor | Pendiente: `screenshots/partida.png` |
+| Diagnóstico y calibración | Pendiente: `screenshots/sensor.png` |
+| Pausa, victoria o game over | Pendiente: `screenshots/resultado.png` |
