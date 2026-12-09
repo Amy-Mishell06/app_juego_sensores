@@ -11,9 +11,32 @@ class GameBoard extends StatelessWidget {
   Widget build(BuildContext context) => Stack(
         fit: StackFit.expand,
         children: [
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/cielo.jpg',
+              fit: BoxFit.cover,
+            ),
+          ),
+          const Positioned.fill(
+            child: ColoredBox(color: Color.fromRGBO(255, 255, 255, 0.18)),
+          ),
           CustomPaint(
             painter: _GamePainter(game),
             child: const SizedBox.expand(),
+          ),
+          Positioned.fromRect(
+            rect: Rect.fromCircle(
+              center: game.target,
+              radius: game.targetRadius,
+            ),
+            child: Image.asset(
+              'assets/images/pez.png',
+              fit: BoxFit.contain,
+              cacheWidth: (game.targetRadius *
+                      2 *
+                      MediaQuery.devicePixelRatioOf(context))
+                  .round(),
+            ),
           ),
           Positioned.fromRect(
             rect: Rect.fromCircle(center: game.ball, radius: game.radius),
@@ -55,8 +78,7 @@ class _GamePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawColor(const Color(0xffeef2ff), BlendMode.src);
-    final grid = Paint()..color = const Color(0xffdbe3f5);
+    final grid = Paint()..color = const Color(0x66dbe3f5);
     for (double x = 0; x < size.width; x += 32) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
     }
@@ -69,8 +91,6 @@ class _GamePainter extends CustomPainter {
         Paint()..color = Colors.redAccent,
       );
     }
-    canvas.drawCircle(
-        game.target, game.targetRadius, Paint()..color = Colors.green);
     if (game.shieldPickup case final pickup?) {
       canvas.drawCircle(pickup, 12, Paint()..color = Colors.deepPurpleAccent);
       canvas.drawCircle(

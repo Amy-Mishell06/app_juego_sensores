@@ -1,15 +1,15 @@
 # Gravity Ball
 
 Gravity Ball es un videojuego móvil en Flutter donde se inclina el teléfono
-para guiar una bola por un tablero, recoger objetivos verdes y esquivar
+para guiar al gatito por un tablero celeste, alcanzar el pez y esquivar
 obstáculos rojos.
 
 ## 1. Descripción y objetivo
 
-El objetivo es recoger objetivos, sumar puntos y sobrevivir hasta completar
-cinco niveles. Cada objetivo verde suma 10 puntos; al alcanzar 150 puntos se
-gana la partida. Se comienza con tres vidas. Cada choque consume una vida, a
-menos que haya un escudo disponible; perder todas las vidas termina la partida.
+El objetivo es alcanzar el pez para sumar puntos y sobrevivir hasta completar
+cinco niveles. Cada pez suma 10 puntos; al alcanzar 150 puntos se gana la
+partida. Se comienza con tres vidas. Cada choque consume una vida, a menos que
+haya un escudo disponible; perder todas las vidas termina la partida.
 
 Al alcanzar cada nuevo nivel puede aparecer un escudo morado. Recogerlo añade
 una carga (hasta un máximo de dos), y cada carga absorbe una colisión. Los
