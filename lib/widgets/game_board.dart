@@ -10,8 +10,8 @@ class GameBoard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
-    final fishSpriteSize = game.targetRadius * 2.8;
-    final playerSpriteSize = game.radius * 3;
+    final fishSpriteSize = game.targetRadius * 3.5;
+    final playerSpriteSize = game.radius * 3.75;
 
     return Stack(
       fit: StackFit.expand,
