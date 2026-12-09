@@ -12,6 +12,7 @@ import '../sensors/tilt_sensor_controller.dart';
 import '../widgets/directional_controls.dart';
 import '../widgets/game_board.dart';
 import '../widgets/game_hud.dart';
+import '../widgets/sensor_debug_panel.dart';
 
 class GamePage extends StatefulWidget {
   const GamePage({super.key});
@@ -23,6 +24,8 @@ class GamePage extends StatefulWidget {
 class _GamePageState extends State<GamePage>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   final GravityGame game = GravityGame();
+  final ValueNotifier<TiltReading> _sensorReading =
+      ValueNotifier(const TiltReading(tilt: Offset.zero, z: 0));
   late final Ticker _ticker;
   late final TiltSensorController _sensor;
   Offset _tilt = Offset.zero;
@@ -30,6 +33,8 @@ class _GamePageState extends State<GamePage>
   Duration? _lastFrame;
   bool _manual = false;
   bool _sensorError = false;
+  bool _showSensorDebug = false;
+  bool _isDisposing = false;
   bool _foreground = true;
   bool _pausedByLifecycle = false;
 
@@ -45,13 +50,16 @@ class _GamePageState extends State<GamePage>
   }
 
   void _onSensorReading(TiltReading reading) {
-    if (_manual) return;
-    _tilt = reading.tilt;
-    _tiltZ = reading.z;
+    if (_isDisposing) return;
+    _sensorReading.value = reading;
+    if (!_manual) {
+      _tilt = reading.tilt;
+      _tiltZ = reading.z;
+    }
   }
 
   void _onSensorError(Object error) {
-    if (!mounted) return;
+    if (_isDisposing || !mounted) return;
     setState(() {
       _sensorError = true;
       _manual = true;
@@ -96,8 +104,10 @@ class _GamePageState extends State<GamePage>
 
   @override
   void dispose() {
+    _isDisposing = true;
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_sensor.dispose());
+    _sensorReading.dispose();
     _ticker.dispose();
     super.dispose();
   }
@@ -158,18 +168,20 @@ class _GamePageState extends State<GamePage>
     };
     if (game.phase == GamePhase.playing) return const SizedBox.shrink();
     return Center(
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(title, style: Theme.of(context).textTheme.headlineSmall),
-              const SizedBox(height: 12),
-              Text(message, textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              FilledButton(onPressed: _activateGame, child: Text(action)),
-            ],
+      child: SingleChildScrollView(
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(title, style: Theme.of(context).textTheme.headlineSmall),
+                const SizedBox(height: 12),
+                Text(message, textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                FilledButton(onPressed: _activateGame, child: Text(action)),
+              ],
+            ),
           ),
         ),
       ),
@@ -194,7 +206,7 @@ class _GamePageState extends State<GamePage>
             if (!_manual && !_sensorError)
               IconButton(
                 tooltip: 'Calibrar sensor',
-                onPressed: _sensor.calibrate,
+                onPressed: _sensor.hasReading ? _sensor.calibrate : null,
                 icon: const Icon(Icons.center_focus_strong),
               ),
             IconButton(
@@ -219,6 +231,21 @@ class _GamePageState extends State<GamePage>
                   _tiltZ = 0;
                 }),
               ),
+              SwitchListTile(
+                title: const Text('Diagnóstico del sensor'),
+                value: _showSensorDebug,
+                onChanged: (value) => setState(() => _showSensorDebug = value),
+              ),
+              if (_showSensorDebug)
+                SensorDebugPanel(
+                  reading: _sensorReading,
+                  sensitivity: _sensor.sensitivity,
+                  isCalibrated: _sensor.isCalibrated,
+                  onCalibrate: _sensor.hasReading ? _sensor.calibrate : null,
+                  onSensitivityChanged: (value) => setState(() {
+                    _sensor.setSensitivity(value);
+                  }),
+                ),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.all(12),
@@ -226,7 +253,7 @@ class _GamePageState extends State<GamePage>
                     builder: (context, constraints) {
                       final boardSize =
                           Size(constraints.maxWidth, constraints.maxHeight);
-                      if (boardSize != game.size) game.reset(boardSize);
+                      if (boardSize != game.size) game.resize(boardSize);
                       return ClipRRect(
                         borderRadius: BorderRadius.circular(18),
                         child: Stack(

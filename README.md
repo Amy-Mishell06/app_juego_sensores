@@ -27,6 +27,8 @@ para mover una bola, recolectar objetivos verdes y evitar obstaculos rojos.
 
 - Control fisico con el acelerometro de `sensors_plus`.
 - Control manual por botones para emulador o dispositivos sin sensor.
+- Filtro low-pass, zona muerta y calibracion neutra automatica/iniciada por el jugador.
+- Vista diagnostica del acelerometro y sensibilidad ajustable.
 - Sistema de vidas, puntuacion y niveles progresivos.
 - Mayor aceleracion y menor amortiguacion al subir de nivel.
 - Pausa al pasar la aplicacion a segundo plano.

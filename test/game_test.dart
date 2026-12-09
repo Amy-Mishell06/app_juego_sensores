@@ -63,4 +63,18 @@ void main() {
     expect(g.step(Offset.zero, .016), 1);
     expect(g.phase, GamePhase.victory);
   });
+
+  test('redimensionar el tablero conserva el estado de la partida', () {
+    final g = GravityGame()..reset(const Size(320, 500));
+    g.start();
+    g.score = 40;
+    g.lives = 2;
+
+    g.resize(const Size(360, 540));
+
+    expect(g.phase, GamePhase.playing);
+    expect(g.score, 40);
+    expect(g.lives, 2);
+    expect(g.size, const Size(360, 540));
+  });
 }

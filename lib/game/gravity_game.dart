@@ -29,12 +29,31 @@ class GravityGame {
   int get targetsUntilNextLevel => level.targetsUntilNext(score, settings);
 
   void reset(Size nextSize) {
-    size = nextSize;
     score = 0;
     lives = settings.startingLives;
     phase = GamePhase.menu;
+    _configureBoard(nextSize);
     ball = Offset(nextSize.width / 2, nextSize.height / 2);
     velocity = Offset.zero;
+    relocate();
+  }
+
+  void resize(Size nextSize) {
+    if (nextSize == size) return;
+    final oldSize = size;
+    final hasPreviousSize = oldSize.width >= 40 && oldSize.height >= 40;
+    final ballX = hasPreviousSize ? ball.dx / oldSize.width : 0.5;
+    final ballY = hasPreviousSize ? ball.dy / oldSize.height : 0.5;
+    final velocityX = hasPreviousSize ? velocity.dx / oldSize.width : 0.0;
+    final velocityY = hasPreviousSize ? velocity.dy / oldSize.height : 0.0;
+    _configureBoard(nextSize);
+    ball = Offset(ballX * nextSize.width, ballY * nextSize.height);
+    velocity = Offset(velocityX * nextSize.width, velocityY * nextSize.height);
+    relocate();
+  }
+
+  void _configureBoard(Size nextSize) {
+    size = nextSize;
     obstacles = [
       GameObstacle(Rect.fromLTRB(nextSize.width * .12, nextSize.height * .30,
           nextSize.width * .45, nextSize.height * .35)),
@@ -43,7 +62,6 @@ class GravityGame {
       GameObstacle(Rect.fromLTRB(nextSize.width * .20, nextSize.height * .78,
           nextSize.width * .60, nextSize.height * .83)),
     ];
-    relocate();
   }
 
   void start() {

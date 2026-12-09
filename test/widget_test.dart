@@ -6,7 +6,7 @@
 // tree, read text, and verify that the values of widget properties are correct.
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:flutter_gravity_ball/main.dart';
 
@@ -21,6 +21,11 @@ void main() {
     expect(find.text('Nivel: 1'), findsOneWidget);
     expect(find.text('Progreso del nivel'), findsOneWidget);
     expect(find.textContaining('Z: 0.0 m/s²'), findsOneWidget);
+
+    await tester.tap(find.text('Diagnóstico del sensor'));
+    await tester.pump();
+    expect(find.byType(Slider), findsOneWidget);
+    expect(find.byTooltip('Calibrar punto neutro'), findsOneWidget);
   });
 
   testWidgets('keeps the active game when the app loses focus',
