@@ -8,67 +8,70 @@ class GameBoard extends StatelessWidget {
   final GravityGame game;
 
   @override
-  Widget build(BuildContext context) => Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned.fill(
+  Widget build(BuildContext context) {
+    final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
+    final fishSpriteSize = game.targetRadius * 2.8;
+    final playerSpriteSize = game.radius * 3;
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Positioned.fill(
+          child: Image.asset(
+            'assets/images/cielo.jpg',
+            fit: BoxFit.cover,
+          ),
+        ),
+        CustomPaint(
+          painter: _GamePainter(game),
+          child: const SizedBox.expand(),
+        ),
+        Positioned.fromRect(
+          rect: Rect.fromCenter(
+            center: game.target,
+            width: fishSpriteSize,
+            height: fishSpriteSize,
+          ),
+          child: Image.asset(
+            'assets/images/pez.png',
+            fit: BoxFit.contain,
+            cacheWidth: (fishSpriteSize * devicePixelRatio).round(),
+          ),
+        ),
+        Positioned.fromRect(
+          rect: Rect.fromCenter(
+            center: game.ball,
+            width: playerSpriteSize,
+            height: playerSpriteSize,
+          ),
+          child: Transform.flip(
+            flipX: game.velocity.dx < 0,
             child: Image.asset(
-              'assets/images/cielo.jpg',
-              fit: BoxFit.cover,
-            ),
-          ),
-          const Positioned.fill(
-            child: ColoredBox(color: Color.fromRGBO(255, 255, 255, 0.18)),
-          ),
-          CustomPaint(
-            painter: _GamePainter(game),
-            child: const SizedBox.expand(),
-          ),
-          Positioned.fromRect(
-            rect: Rect.fromCircle(
-              center: game.target,
-              radius: game.targetRadius,
-            ),
-            child: Image.asset(
-              'assets/images/pez.png',
+              'assets/images/cat_runner.png',
               fit: BoxFit.contain,
-              cacheWidth: (game.targetRadius *
-                      2 *
-                      MediaQuery.devicePixelRatioOf(context))
-                  .round(),
-            ),
-          ),
-          Positioned.fromRect(
-            rect: Rect.fromCircle(center: game.ball, radius: game.radius),
-            child: Transform.flip(
-              flipX: game.velocity.dx < 0,
-              child: Image.asset(
-                'assets/images/cat_runner.png',
-                fit: BoxFit.contain,
-                cacheWidth:
-                    (game.radius * 2 * MediaQuery.devicePixelRatioOf(context))
-                        .round(),
-                errorBuilder: (context, error, stackTrace) => Tooltip(
-                  message: 'No se pudo cargar el sprite: $error',
-                  child: const DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: Color(0xffdb6a3a),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Center(
-                      child: Icon(
-                        Icons.broken_image,
-                        color: Colors.white,
-                        size: 16,
-                      ),
+              cacheWidth: (playerSpriteSize * devicePixelRatio).round(),
+              errorBuilder: (context, error, stackTrace) => Tooltip(
+                message: 'No se pudo cargar el sprite: $error',
+                child: const DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Color(0xffdb6a3a),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Icon(
+                      Icons.broken_image,
+                      color: Colors.white,
+                      size: 16,
                     ),
                   ),
                 ),
               ),
             ),
           ),
-        ],
-      );
+        ),
+      ],
+    );
+  }
 }
 
 class _GamePainter extends CustomPainter {
@@ -78,13 +81,6 @@ class _GamePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final grid = Paint()..color = const Color(0x66dbe3f5);
-    for (double x = 0; x < size.width; x += 32) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
-    }
-    for (double y = 0; y < size.height; y += 32) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
-    }
     for (final obstacle in game.obstacles) {
       canvas.drawRRect(
         RRect.fromRectAndRadius(obstacle.bounds, const Radius.circular(6)),

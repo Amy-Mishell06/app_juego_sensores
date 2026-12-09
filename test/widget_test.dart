@@ -38,7 +38,10 @@ void main() {
     expect(find.text('Progreso del nivel'), findsOneWidget);
     expect(find.text('Récord: 60'), findsOneWidget);
     expect(find.textContaining('Z: 0.0 m/s²'), findsOneWidget);
-    expect(find.byType(Image), findsNWidgets(3));
+    final images = find.byType(Image);
+    expect(images, findsNWidgets(3));
+    expect(tester.getSize(images.at(1)).width, closeTo(33.6, 0.01));
+    expect(tester.getSize(images.at(2)).width, closeTo(42, 0.01));
     await expectLater(
       rootBundle.load('assets/images/cat_runner.png'),
       completes,
