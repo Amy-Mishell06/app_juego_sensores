@@ -1,5 +1,24 @@
 # Gravity Ball
 
+## Diagnostico inicial del proyecto
+
+- **Base conservada:** proyecto Flutter/Dart con motor independiente
+  `lib/game.dart`, interfaz en `lib/main.dart`, pruebas unitarias y widget,
+  soporte Android e iOS y control de orientacion vertical en la entrada.
+- **Dependencias:** Flutter SDK con Dart 3.14, `sensors_plus` para acelerometro
+  y `material_ui` disponible para la interfaz; no existen assets locales.
+- **Configuracion Android:** aplicacion Android identificada por el paquete
+  `ec.edu.taller.flutter_gravity_ball`, orientacion preferida en retrato y
+  arquitectura Flutter moderna.
+- **Ya disponible:** movimiento por inclinacion, fallback manual, vidas,
+  puntuacion, objetivos, obstaculos, ciclo de vida y estructura de pruebas.
+- **Pendiente de profundidad:** separar mejor el ciclo de renderizado y controles,
+  ampliar pruebas de niveles y colisiones, pulir experiencia visual y documentar
+  la instalacion y ejecucion en dispositivos fisicos.
+- **Estrategia:** conservar el motor de juego y los patrones existentes;
+  refactorizar solo interfaces o responsabilidades acopladas que requieran una
+  funcionalidad verificable nueva.
+
 Juego movil desarrollado con Flutter y Dart. El jugador inclina el dispositivo
 para mover una bola, recolectar objetivos verdes y evitar obstaculos rojos.
 
