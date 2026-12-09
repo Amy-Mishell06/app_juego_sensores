@@ -12,6 +12,13 @@ class GravityGame {
   bool running = false;
   double get radius => 14;
   double get targetRadius => 12;
+  int get level => (score ~/ 30) + 1;
+  int get targetsUntilNextLevel {
+    final pointsInLevel = score % 30;
+    return ((30 - pointsInLevel) / 10).ceil();
+  }
+  double get difficultyMultiplier => 1 + (level - 1) * 0.12;
+  double get damping => (0.97 - (level - 1) * 0.006).clamp(0.90, 0.97);
   void reset(Size s) {
     size = s;
     score = 0;
@@ -52,7 +59,9 @@ class GravityGame {
   /// Devuelve 1 al recoger un objetivo, -1 al chocar, 0 en otro caso.
   int step(Offset tilt, double dt) {
     if (!running || lives <= 0 || size.width < 40 || size.height < 40) return 0;
-    velocity = (velocity + tilt * (95 * dt)) * pow(.97, dt * 60).toDouble();
+    final acceleration = 95 * difficultyMultiplier;
+    velocity =
+        (velocity + tilt * (acceleration * dt)) * pow(damping, dt * 60).toDouble();
     if (velocity.distance > 450) velocity = velocity / velocity.distance * 450;
     var p = ball + velocity * dt;
     if (p.dx < radius || p.dx > size.width - radius) {

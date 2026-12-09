@@ -17,4 +17,15 @@ void main() {
     expect(g.step(Offset.zero, .016), -1);
     expect(g.lives, 2);
   });
+  test('cada tres objetivos aumenta el nivel y la dificultad', () {
+    final g = GravityGame()..reset(const Size(320, 500));
+    g.running = true;
+    g.score = 20;
+
+    g.target = g.ball;
+    expect(g.step(Offset.zero, .016), 1);
+    expect(g.score, 30);
+    expect(g.level, 2);
+    expect(g.difficultyMultiplier, greaterThan(1));
+  });
 }
