@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import '../data/high_score_store.dart';
 import '../game/gravity_game.dart';
 import '../models/game_phase.dart';
 import '../sensors/tilt_reading.dart';
@@ -24,6 +25,7 @@ class GamePage extends StatefulWidget {
 class _GamePageState extends State<GamePage>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   final GravityGame game = GravityGame();
+  final HighScoreStore _highScoreStore = HighScoreStore();
   final ValueNotifier<TiltReading> _sensorReading =
       ValueNotifier(const TiltReading(tilt: Offset.zero, z: 0));
   late final Ticker _ticker;
@@ -37,12 +39,15 @@ class _GamePageState extends State<GamePage>
   bool _isDisposing = false;
   bool _foreground = true;
   bool _pausedByLifecycle = false;
+  int _bestScore = 0;
+  String? _recordError;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _ticker = createTicker(_tick)..start();
+    unawaited(_loadBestScore());
     _sensor = TiltSensorController(
       onReading: _onSensorReading,
       onError: _onSensorError,
@@ -68,6 +73,37 @@ class _GamePageState extends State<GamePage>
     });
   }
 
+  Future<void> _loadBestScore() async {
+    try {
+      final savedScore = await _highScoreStore.load();
+      if (!mounted) return;
+      setState(() {
+        if (savedScore > _bestScore) _bestScore = savedScore;
+      });
+      if (_bestScore > savedScore) {
+        await _highScoreStore.saveIfHigher(_bestScore);
+      }
+    } on Exception catch (error) {
+      _showRecordError(error);
+    }
+  }
+
+  Future<void> _saveBestScore(int score) async {
+    try {
+      await _highScoreStore.saveIfHigher(score);
+      if (mounted && _recordError != null) {
+        setState(() => _recordError = null);
+      }
+    } on Exception catch (error) {
+      _showRecordError(error);
+    }
+  }
+
+  void _showRecordError(Exception error) {
+    if (!mounted) return;
+    setState(() => _recordError = error.toString());
+  }
+
   void _tick(Duration now) {
     final dt = _lastFrame == null
         ? 0.0
@@ -77,8 +113,13 @@ class _GamePageState extends State<GamePage>
     _lastFrame = now;
     if (!_foreground || game.phase != GamePhase.playing) return;
     final event = game.step(_tilt, dt);
-    if (event == 1) HapticFeedback.selectionClick();
+    if (game.score > _bestScore) {
+      _bestScore = game.score;
+      unawaited(_saveBestScore(_bestScore));
+    }
+    if (event == 1 || event == 2) HapticFeedback.selectionClick();
     if (event == -1) HapticFeedback.heavyImpact();
+    if (event == -2) HapticFeedback.mediumImpact();
     if (mounted) setState(() {});
   }
 
@@ -146,7 +187,7 @@ class _GamePageState extends State<GamePage>
     final (title, message, action) = switch (game.phase) {
       GamePhase.menu => (
           'Gravity Ball',
-          'Inclina el celular. Recoge los objetivos verdes y evita los obstáculos rojos.',
+          'Inclina el celular: recoge los objetivos verdes, evita los obstáculos rojos y toma los escudos morados para bloquear una colisión.',
           'Jugar / continuar',
         ),
       GamePhase.paused => (
@@ -219,7 +260,18 @@ class _GamePageState extends State<GamePage>
         body: SafeArea(
           child: Column(
             children: [
-              GameHud(game: game),
+              GameHud(game: game, bestScore: _bestScore),
+              if (_recordError != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Tooltip(
+                    message: _recordError!,
+                    child: const Text(
+                      'No se pudo actualizar el récord',
+                      style: TextStyle(color: Colors.red),
+                    ),
+                  ),
+                ),
               SwitchListTile(
                 title: Text(_sensorError
                     ? 'Sensor no disponible · control manual'

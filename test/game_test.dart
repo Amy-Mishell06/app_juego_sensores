@@ -77,4 +77,38 @@ void main() {
     expect(g.lives, 2);
     expect(g.size, const Size(360, 540));
   });
+
+  test('recoger escudo protege de una colision y conserva la vida', () {
+    final g = GravityGame()..reset(const Size(320, 500));
+    g.start();
+    g.score = 20;
+    g.target = g.ball;
+
+    expect(g.step(Offset.zero, .016), 1);
+    expect(g.shieldPickup, isNotNull);
+
+    g.ball = g.shieldPickup!;
+    expect(g.step(Offset.zero, .016), 2);
+    expect(g.shieldCharges, 1);
+
+    g.ball = g.obstacles.first.bounds.center;
+    expect(g.step(Offset.zero, .016), -2);
+    expect(g.lives, g.settings.startingLives);
+    expect(g.shieldCharges, 0);
+  });
+
+  test('una partida completa progresa hasta la victoria', () {
+    final g = GravityGame()..reset(const Size(320, 500));
+    g.start();
+
+    for (var target = 0;
+        target < g.settings.victoryScore ~/ g.settings.pointsPerTarget;
+        target++) {
+      g.target = g.ball;
+      expect(g.step(Offset.zero, .016), 1);
+    }
+
+    expect(g.score, g.settings.victoryScore);
+    expect(g.phase, GamePhase.victory);
+  });
 }

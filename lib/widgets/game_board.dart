@@ -37,6 +37,31 @@ class _GamePainter extends CustomPainter {
     }
     canvas.drawCircle(
         game.target, game.targetRadius, Paint()..color = Colors.green);
+    if (game.shieldPickup case final pickup?) {
+      canvas.drawCircle(pickup, 12, Paint()..color = Colors.deepPurpleAccent);
+      canvas.drawCircle(
+        pickup,
+        7,
+        Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+      canvas.drawLine(
+        pickup + const Offset(-3, 0),
+        pickup + const Offset(3, 0),
+        Paint()
+          ..color = Colors.white
+          ..strokeWidth = 2,
+      );
+      canvas.drawLine(
+        pickup + const Offset(0, -3),
+        pickup + const Offset(0, 3),
+        Paint()
+          ..color = Colors.white
+          ..strokeWidth = 2,
+      );
+    }
     canvas.drawCircle(
         game.ball, game.radius, Paint()..color = Colors.deepOrange);
     canvas.drawCircle(

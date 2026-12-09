@@ -7,19 +7,29 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter_gravity_ball/main.dart';
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
   testWidgets('Gravity app starts with a playable menu',
       (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({
+      'gravity_ball_high_score': 60,
+    });
     await tester.pumpWidget(const GravityApp());
+    await tester.pump();
 
     expect(find.text('Gravity Ball · Flutter'), findsOneWidget);
     expect(find.text('Gravity Ball'), findsOneWidget);
     expect(find.text('Jugar / continuar'), findsOneWidget);
     expect(find.text('Nivel: 1'), findsOneWidget);
     expect(find.text('Progreso del nivel'), findsOneWidget);
+    expect(find.text('Récord: 60'), findsOneWidget);
     expect(find.textContaining('Z: 0.0 m/s²'), findsOneWidget);
 
     await tester.tap(find.text('Diagnóstico del sensor'));

@@ -18,9 +18,11 @@ class GravityGame {
   Offset ball = Offset.zero;
   Offset velocity = Offset.zero;
   Offset target = Offset.zero;
+  Offset? shieldPickup;
   List<GameObstacle> obstacles = [];
   int score = 0;
   int lives = 3;
+  int shieldCharges = 0;
   GamePhase phase = GamePhase.menu;
 
   double get radius => 14;
@@ -31,6 +33,8 @@ class GravityGame {
   void reset(Size nextSize) {
     score = 0;
     lives = settings.startingLives;
+    shieldCharges = 0;
+    shieldPickup = null;
     phase = GamePhase.menu;
     _configureBoard(nextSize);
     ball = Offset(nextSize.width / 2, nextSize.height / 2);
@@ -50,6 +54,7 @@ class GravityGame {
     ball = Offset(ballX * nextSize.width, ballY * nextSize.height);
     velocity = Offset(velocityX * nextSize.width, velocityY * nextSize.height);
     relocate();
+    if (shieldPickup != null) _spawnShieldPickup();
   }
 
   void _configureBoard(Size nextSize) {
@@ -85,22 +90,44 @@ class GravityGame {
   }
 
   void relocate() {
+    target = _randomOpenPosition(targetRadius + 4, radius + targetRadius + 12);
+  }
+
+  void _spawnShieldPickup() {
+    if (shieldCharges >= 2) {
+      shieldPickup = null;
+      return;
+    }
+    shieldPickup = _randomOpenPosition(
+      12,
+      radius + 24,
+      targetDistance: radius + targetRadius + 12,
+    );
+  }
+
+  Offset _randomOpenPosition(
+    double obstaclePadding,
+    double ballDistance, {
+    double targetDistance = 0,
+  }) {
     for (var i = 0; i < 300; i++) {
       final point = Offset(
         20 + random.nextDouble() * max(0, size.width - 40),
         20 + random.nextDouble() * max(0, size.height - 40),
       );
-      if ((point - ball).distance > radius + targetRadius + 12 &&
-          !obstacles.any(
-              (obstacle) => hits(point, targetRadius + 4, obstacle.bounds))) {
-        target = point;
-        return;
+      final clearOfObstacle = !obstacles.any(
+        (obstacle) => hits(point, obstaclePadding, obstacle.bounds),
+      );
+      if ((point - ball).distance > ballDistance &&
+          (point - target).distance > targetDistance &&
+          clearOfObstacle) {
+        return point;
       }
     }
-    target = const Offset(20, 20);
+    return const Offset(20, 20);
   }
 
-  /// Returns 1 for a target, -1 for a collision, and 0 otherwise.
+  /// Returns 1 for a target, 2 for a shield, -1 for damage, -2 for shield use.
   int step(Offset tilt, double dt) {
     if (phase != GamePhase.playing || size.width < 40 || size.height < 40) {
       return 0;
@@ -124,10 +151,20 @@ class GravityGame {
       nextPosition.dy.clamp(radius, size.height - radius).toDouble(),
     );
 
+    if (shieldPickup != null &&
+        (ball - shieldPickup!).distance <= radius + 12) {
+      shieldPickup = null;
+      shieldCharges = min(2, shieldCharges + 1);
+      return 2;
+    }
     if (obstacles.any((obstacle) => hits(ball, radius, obstacle.bounds))) {
-      lives--;
       ball = Offset(size.width / 2, size.height / 2);
       velocity = Offset.zero;
+      if (shieldCharges > 0) {
+        shieldCharges--;
+        return -2;
+      }
+      lives--;
       if (lives <= 0) phase = GamePhase.gameOver;
       return -1;
     }
@@ -137,6 +174,7 @@ class GravityGame {
         phase = GamePhase.victory;
       } else {
         relocate();
+        if (score % settings.pointsPerLevel == 0) _spawnShieldPickup();
       }
       return 1;
     }
