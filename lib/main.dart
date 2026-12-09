@@ -49,7 +49,11 @@ class _GamePageState extends State<GamePage>
         accelerometerEventStream(samplingPeriod: SensorInterval.gameInterval)
             .listen((e) {
       if (!manual) {
-        tilt = Offset(-e.x, e.y);
+        final nextTilt = Offset(-e.x, e.y);
+        tilt = Offset(
+          tilt.dx * 0.70 + nextTilt.dx * 0.30,
+          tilt.dy * 0.70 + nextTilt.dy * 0.30,
+        );
         tiltZ = e.z;
       }
     }, onError: (Object e) {
@@ -117,6 +121,16 @@ class _GamePageState extends State<GamePage>
   Widget build(BuildContext context) => Scaffold(
       appBar: AppBar(title: const Text('Gravity Ball · Flutter'), actions: [
         IconButton(
+            tooltip: game.running ? 'Pausar' : 'Reanudar',
+            onPressed: () => setState(() {
+                  if (game.running) {
+                    game.running = false;
+                  } else {
+                    start();
+                  }
+                }),
+            icon: Icon(game.running ? Icons.pause : Icons.play_arrow)),
+        IconButton(
             tooltip: 'Reiniciar',
             onPressed: () => setState(() => game.reset(game.size)),
             icon: const Icon(Icons.refresh))
@@ -131,9 +145,31 @@ class _GamePageState extends State<GamePage>
                   Text('Puntos: ${game.score}',
                       style: const TextStyle(
                           fontSize: 20, fontWeight: FontWeight.bold)),
+                  Text('Nivel: ${game.level}',
+                      style: const TextStyle(
+                          fontSize: 20, fontWeight: FontWeight.bold)),
                   Text('Vidas: ${game.lives}',
                       style: const TextStyle(fontSize: 20))
                 ])),
+        Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Progreso del nivel'),
+                    Text('${game.targetsUntilNextLevel} objetivos'),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                LinearProgressIndicator(
+                  value: (game.score % 30) / 30,
+                  minHeight: 8,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ],
+            )),
         SwitchListTile(
             title: Text(sensorError
                 ? 'Sensor no disponible · control manual'

@@ -18,6 +18,8 @@ void main() {
     expect(find.text('Gravity Ball · Flutter'), findsOneWidget);
     expect(find.text('Gravity Ball'), findsOneWidget);
     expect(find.text('Jugar / continuar'), findsOneWidget);
+    expect(find.text('Nivel: 1'), findsOneWidget);
+    expect(find.text('Progreso del nivel'), findsOneWidget);
     expect(find.textContaining('Z: 0.0 m/s²'), findsOneWidget);
   });
 
