@@ -8,9 +8,43 @@ class GameBoard extends StatelessWidget {
   final GravityGame game;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(
-        painter: _GamePainter(game),
-        child: const SizedBox.expand(),
+  Widget build(BuildContext context) => Stack(
+        fit: StackFit.expand,
+        children: [
+          CustomPaint(
+            painter: _GamePainter(game),
+            child: const SizedBox.expand(),
+          ),
+          Positioned.fromRect(
+            rect: Rect.fromCircle(center: game.ball, radius: game.radius),
+            child: Transform.flip(
+              flipX: game.velocity.dx < 0,
+              child: Image.asset(
+                'assets/images/cat_runner.png',
+                fit: BoxFit.contain,
+                cacheWidth:
+                    (game.radius * 2 * MediaQuery.devicePixelRatioOf(context))
+                        .round(),
+                errorBuilder: (context, error, stackTrace) => Tooltip(
+                  message: 'No se pudo cargar el sprite: $error',
+                  child: const DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Color(0xffdb6a3a),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: Icon(
+                        Icons.broken_image,
+                        color: Colors.white,
+                        size: 16,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       );
 }
 
@@ -77,10 +111,6 @@ class _GamePainter extends CustomPainter {
           Colors.deepOrangeAccent.withValues(alpha: particle.opacity);
       canvas.drawCircle(particle.position, particle.radius, trailPaint);
     }
-    canvas.drawCircle(
-        game.ball, game.radius, Paint()..color = Colors.deepOrange);
-    canvas.drawCircle(
-        game.ball - const Offset(4, 4), 4, Paint()..color = Colors.white70);
   }
 
   @override

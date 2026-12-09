@@ -7,6 +7,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter_gravity_ball/main.dart';
@@ -37,6 +38,11 @@ void main() {
     expect(find.text('Progreso del nivel'), findsOneWidget);
     expect(find.text('Récord: 60'), findsOneWidget);
     expect(find.textContaining('Z: 0.0 m/s²'), findsOneWidget);
+    expect(find.byType(Image), findsOneWidget);
+    await expectLater(
+      rootBundle.load('assets/images/cat_runner.png'),
+      completes,
+    );
 
     await tester.tap(find.text('Diagnóstico del sensor'));
     await tester.pump();
