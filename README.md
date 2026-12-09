@@ -100,10 +100,70 @@ Para generar un APK:
 flutter build apk --release
 ```
 
-El archivo se genera en
-`build/app/outputs/flutter-apk/app-release.apk`. La variante release del
-proyecto está configurada actualmente con firma de depuración; antes de
-distribuirla, configura una clave de firma de release propia.
+El archivo se genera en `build/app/outputs/flutter-apk/app-release.apk`.
+
+### Configuración Android
+
+- Nombre mostrado: **Gravity Ball**.
+- `applicationId`: `ec.edu.taller.flutter_gravity_ball`.
+- La actividad y Flutter fijan la orientación vertical.
+- No se declara un permiso Android de sensores: el acelerómetro se consulta
+  mediante la API del sistema y no requiere permiso de ejecución. La app tampoco
+  solicita permisos adicionales.
+
+La APK release de este taller está firmada con la clave de depuración para
+facilitar pruebas. Antes de distribuirla públicamente, configura una clave de
+firma de release propia.
+
+### Instalar y probar en Android físico
+
+**Con ADB**
+
+1. Activa las opciones de desarrollador y la depuración USB en el teléfono,
+   conéctalo y acepta el diálogo de autorización.
+2. Desde la raíz del proyecto, confirma que ADB ve el dispositivo e instala o
+   actualiza la aplicación:
+
+   ```powershell
+   adb devices
+   adb install -r build\app\outputs\flutter-apk\app-release.apk
+   ```
+
+3. Abre **Gravity Ball** desde el launcher.
+
+**Por transferencia directa**
+
+1. Copia `build/app/outputs/flutter-apk/app-release.apk` al teléfono, por
+   ejemplo a la carpeta `Download`.
+2. Ábrelo desde el administrador de archivos y confirma la instalación. Si
+   Android lo solicita, permite temporalmente a esa aplicación instalar APKs
+   desconocidas; vuelve a desactivar ese permiso después de instalar.
+
+**Comprobación rápida en el teléfono**
+
+- Inclina el teléfono y confirma que la bola responde.
+- Abre **Diagnóstico del sensor**, observa X/Y/Z y prueba la calibración y el
+  control de sensibilidad.
+- Recoge objetivos y un escudo morado; comprueba el puntaje, nivel y cargas.
+- Colisiona con y sin escudo para revisar vidas y respuesta háptica.
+- Envía la app a segundo plano y vuelve para comprobar la pausa/reanudación.
+- Termina una partida y confirma el resultado y el récord.
+
+### Grabar el video demostrativo
+
+Usa **Grabación de pantalla** desde los ajustes rápidos de Android. Antes de
+grabar, activa «No molestar» y prepara una partida nueva. En un clip breve:
+
+1. Muestra Gravity Ball y el modo de control por inclinación.
+2. Inclina el teléfono para mover la bola y recoger un objetivo.
+3. Enseña el HUD y el panel de diagnóstico/calibración.
+4. Recoge un escudo y muestra una colisión absorbida, el feedback visual y la
+   respuesta háptica en el dispositivo.
+5. Muestra la pausa/reanudación y, si el tiempo lo permite, una pantalla de
+   victoria o game over.
+
+Mantén la grabación en orientación vertical, evita mostrar notificaciones o
+información personal y revisa que el video se haya guardado antes de compartirlo.
 
 ## 5. Capturas de pantalla
 
